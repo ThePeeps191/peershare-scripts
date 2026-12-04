@@ -32,16 +32,23 @@ service-role keys, session tokens, or real passwords to this repository.
 - `pump_thepeeps.py` — the current thepeeps191 private-league kick run.
 - `thepeeps_daily_max.py` — next-day plan: replace old private leagues with
   25k-start leagues and use jaydenlam_1's grades.
+- `kevin_leo_pump.py` — the kevincui/leo crash-buy-fix run.
+- `peepbot_pump.py` — seed, set subjects, crash-buy-fix, and park bot shares
+  in thepeeps191.
 
 ## Notes
 
-Current app limits observed: 8 grades per 24h, one price move per day, 12h hold
-on bought shares, 500 shares per player, 40 players per league, 2 leagues
-created per day, and signup 429 after 12 accounts. Commissioner kick bypasses
-the sell lock but not the one-move price cap.
+Current app limits observed: 8 grades per 24h, one price move per day, 500
+shares per player, 40 players per league, 2 leagues created per day, and
+signup 429 after 12 accounts. The "insider trading" league now has `hold_hours:
+0`, `filings_day: 8`, `move_cap: 15`, `daily_cap: 15`, and
+`require_approval: false`.
 
-The Churchill league currently requires approval (`require_approval: true`), so
-pending joins are not members until the commissioner approves them.
+The main exploit is **crash-buy-fix**: file low marks to crash a stock, buy the
+low, then `fix_filing` the marks back up. Corrections bypass the daily cap.
+
+Latest result: `thepeeps191` reached **P$709,047.95** (#1); kevincui
+P$119,955.20, ray1 P$80,549.29.
 
 ## Warning
 
