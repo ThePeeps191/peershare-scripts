@@ -16,7 +16,7 @@ $env:PEERSHARES_KKMOGS_PASSWORD = "your-churchill-test-account-password"
 The Supabase publishable key is public and embedded in the scripts. Do not add
 service-role keys, session tokens, or real passwords to this repository.
 
-## Current State (2026-12-10 01:16 UTC)
+## Current State (2026-12-10 18:00 UTC)
 
 Old league **insider trading** (`ea9bf40a-4687-4e4a-aeb3-720c0ba6e22a`, code
 `NSIDER`, public, commissioner `thepeeps191`):
@@ -25,13 +25,15 @@ Old league **insider trading** (`ea9bf40a-4687-4e4a-aeb3-720c0ba6e22a`, code
   `hold_hours 0`, `position_cap 5000`, `dividend 80`
 - New features enabled: index fund, leveraged funds, 1% fee, 30s cooldown
 - Leaderboard:
-  - **Logical Investment** - `P$465,879,827.55` (almost all cash)
-  - **thepeeps191** - `P$90,501,848.20`
-  - ray1 - `P$221,529.02`
+  - **thepeeps191** - `P$1,099,842,179,258.50` (database now accepts 1T+)
+  - **Logical Investment** - `P$465,880,278.09`
+  - ray1 - `P$243,179.02`
 - thepeeps191:
-  - Cash `P$1,461,623.20`
-  - Stock `P$89,040,225.00`
-  - `1,250` shares of **DWDW Leveraged ETF** (fund id `7`, 999999x, P$100)
+  - Cash `P$1,099,771,063,608.50`
+  - Stock `P$71,115,650.00`
+  - `1,250` shares of **DWDW Leveraged ETF** (fund `7`, 999999x, ~P$6,625)
+  - `1,000` shares each of funds `9`, `10`, `11`; fund `8` created unfunded
+  - `199` pre-created unfiled bot assignments ready for the 7:10 trigger
   - thepeeps191 is not an app admin (`am_i_admin = false`)
 
 New league **Sir Winston Churchill League**
@@ -46,6 +48,7 @@ New league **Sir Winston Churchill League**
 
 - **Site-wide 30 filings per rolling 24 hours** (not per league, not per user)
 - `create_assignment`: 10 per user per day
+- `create_lev_fund`: **10 leveraged products per hour**
 - `trade`: 1 to 1,000 shares per trade
 - the old league: 30s trade cooldown and 1% fee
 - 6h hold in Churchill
@@ -77,21 +80,29 @@ New league **Sir Winston Churchill League**
 
 Scale inside the old `insider trading` league:
 
-1. Keep `thepeeps191`'s **999999x DWDW Leveraged ETF** open and funded.
-2. After the global filing cap resets, use bot-created assignments and file
-   high grades against them with thepeeps191.
-3. The high filing moves thepeeps191's own stock; the 999999x fund reprices
-   from that move.
-4. A move as small as **+0.37%** should be enough to pass Logical Investment.
-   A normal high-grade move near **+9.5%** projects roughly **P$12B**;
-   thirty filings project hundreds of billions or more if the fund compounds.
+1. Keep `thepeeps191`'s **999999x DWDW Leveraged ETFs** open and funded.
+2. Use the **199 pre-created bot assignments**; do not create assignments at
+   7:10.
+3. At 7:10 PM, file high 100/100 grades against the first 30 assignments.
+4. Every high filing moves thepeeps191's own stock and reprices every
+   funded 999999x ETF at once.
+5. A move as small as **+0.37%** passes Logical Investment. A normal
+   high-grade move near **+9.5%** on the current fund stack projects
+   roughly **P$1.9T**; +400% projects tens of trillions.
 
 The global cap resets from the oldest filing in the current 30:
 
 - Oldest observed: `2026-12-10T01:08:43.600Z`
 - Local reset: **7:08:43 PM** (UTC-6) on 2026-12-10
 - Full window clears: **~7:09:00 PM**
-- Suggested follow-up: **7:10 PM local**
+- Trigger: **7:10 PM local**
+
+Scheduled Windows tasks (local only; credentials are not in the repo):
+
+- `PeerSharesPrep` - 5:59 PM, creates/funds as many leveraged ETFs as the
+  10/hour fund cap allows, stops at 7:05 PM, log `prep_funds.log`.
+- `PeerSharesTrigger` - 7:10 PM, loads `prep_assignments.json`, files 30 high
+  grades, retries on the site-wide cap, log `trigger_vertical.log`.
 
 ## Scripts
 
@@ -127,6 +138,18 @@ The global cap resets from the oldest filing in the current 30:
 - `create_peeps_lev.py` - create the 999999x leveraged fund on thepeeps191.
 - `buy_peeps_lev.py` / `buy_peeps_lev2.py` - buy 1,000 + 250 fund shares.
 - `trigger_peeps_fund.py` - attempt a bot filing to reprice the fund.
+- `test_second_fund.py` - verify a second leveraged fund can be created.
+
+### Vertical prep and trigger
+
+- `prep_funds.py` - create/fund leveraged ETFs until 7:05 PM under the
+  10/hour fund cap; writes `prep_funds.json`.
+- `prep_vertical.py` - combined assignment pre-creation plus fund loop; writes
+  `prep_assignments.json`.
+- `trigger_vertical.py` - wait until 7:10 PM, load `prep_assignments.json`,
+  and file 30 high grades with site-wide cap retries.
+- `data/prep_assignments.json` - the 199 assignment IDs prepared for the
+  trigger.
 
 ### Security probes
 
@@ -147,6 +170,11 @@ The global cap resets from the oldest filing in the current 30:
 
 - `check_peeps.py`, `check_current.py`, `fix_own.py`, `last_slot.py`,
   `retry_jayden.py`.
+- `current_state2.py` - current thepeeps/fund/leaderboard snapshot.
+- `test_caps_now.py` - verify the site-wide filing cap state.
+- `reset_time.py` - inspect recent price events and compute the rolling cap
+  reset.
+- `test_second_fund.py` - fund-creation cap probe.
 
 ## Findings
 
@@ -175,7 +203,12 @@ The global cap resets from the oldest filing in the current 30:
 
 6. **Leveraged fund path**
    - Logical Investment used a **999999x leveraged ETF** on its own stock.
-   - thepeeps191 has replicated this with `DWDW Leveraged ETF` (fund `7`).
+   - thepeeps191 replicated it with `DWDW Leveraged ETF` (fund `7`) and
+     additional funds `8`-`11`.
+   - `create_lev_fund` is limited to **10 leveraged products per hour**;
+     fund positions are capped at `position_cap / 4` (1,250 shares).
+   - The current fund stack is armed but not yet repriced: a single stock
+     move at 7:10 PM multiplies every funded ETF at once.
 
 ## Warning
 
